@@ -1,0 +1,94 @@
+<nav id="sidebar" class="bg-dark text-white p-3 vh-100 position-fixed" style="width: 250px; left: 0; top: 0; z-index: 1000; overflow-y: auto;">
+  <div class="sidebar-header d-flex justify-content-between align-items-center mb-4">
+    <h3 class="m-0"><i class="fa-solid fa-boxes-stacked me-2"></i> ERP System</h3>
+  </div>
+
+  <ul class="list-unstyled components mb-5">
+    <li class="active mb-2">
+      <a href="?page=Dashboard" class="text-white text-decoration-none d-block p-2 rounded hover-bg-secondary">
+        <i class="fa-solid fa-gauge me-2"></i> Dashboard
+      </a>
+    </li>
+    
+    <li class="mb-2">
+      <a href="#masterSubmenu" data-bs-toggle="collapse" aria-expanded="false" class="dropdown-toggle text-white text-decoration-none d-block p-2 rounded hover-bg-secondary">
+        <i class="fa-solid fa-database me-2"></i> Master Data
+      </a>
+      <ul class="collapse list-unstyled ms-3 mt-2" id="masterSubmenu">
+        <li class="mb-1"><a href="?page=MasterBarang" class="text-light text-decoration-none d-block p-1">Master Barang</a></li>
+        <li class="mb-1"><a href="?page=MasterPriceList" class="text-light text-decoration-none d-block p-1">Price List</a></li>
+        <li class="mb-1"><a href="?page=Supplier" class="text-light text-decoration-none d-block p-1">Supplier</a></li>
+        <li class="mb-1"><a href="?page=Customer" class="text-light text-decoration-none d-block p-1">Customer</a></li>
+      </ul>
+    </li>
+
+    <li class="mb-2">
+      <a href="#transaksiSubmenu" data-bs-toggle="collapse" aria-expanded="false" class="dropdown-toggle text-white text-decoration-none d-block p-2 rounded hover-bg-secondary">
+        <i class="fa-solid fa-cart-shopping me-2"></i> Transaksi
+      </a>
+      <ul class="collapse list-unstyled ms-3 mt-2" id="transaksiSubmenu">
+        <li class="mb-1"><a href="?page=Purchase" class="text-light text-decoration-none d-block p-1">Pembelian (Purchase)</a></li>
+        <li class="mb-1"><a href="?page=Sales" class="text-light text-decoration-none d-block p-1">Penjualan (Sales)</a></li>
+      </ul>
+    </li>
+
+    <li class="mb-2">
+      <a href="#inventorySubmenu" data-bs-toggle="collapse" aria-expanded="false" class="dropdown-toggle text-white text-decoration-none d-block p-2 rounded hover-bg-secondary">
+        <i class="fa-solid fa-warehouse me-2"></i> Inventory
+      </a>
+      <ul class="collapse list-unstyled ms-3 mt-2" id="inventorySubmenu">
+        <li class="mb-1"><a href="?page=Stock" class="text-light text-decoration-none d-block p-1">Stock Card</a></li>
+        <li class="mb-1"><a href="?page=MutasiStock" class="text-light text-decoration-none d-block p-1">Mutasi Stock</a></li>
+      </ul>
+    </li>
+
+    <li class="mb-2">
+      <a href="?page=CashBank" class="text-white text-decoration-none d-block p-2 rounded hover-bg-secondary">
+        <i class="fa-solid fa-money-bill-transfer me-2"></i> Kas & Bank
+      </a>
+    </li>
+
+    <li class="mb-2">
+      <a href="#reportSubmenu" data-bs-toggle="collapse" aria-expanded="false" class="dropdown-toggle text-white text-decoration-none d-block p-2 rounded hover-bg-secondary">
+        <i class="fa-solid fa-chart-line me-2"></i> Laporan
+      </a>
+      <ul class="collapse list-unstyled ms-3 mt-2" id="reportSubmenu">
+        <li class="mb-1"><a href="?page=ReportSales" class="text-light text-decoration-none d-block p-1">Laporan Penjualan</a></li>
+        <li class="mb-1"><a href="?page=ReportPurchase" class="text-light text-decoration-none d-block p-1">Laporan Pembelian</a></li>
+        <li class="mb-1"><a href="?page=ReportStock" class="text-light text-decoration-none d-block p-1">Laporan Stock</a></li>
+        <li class="mb-1"><a href="?page=ReportCash" class="text-light text-decoration-none d-block p-1">Laporan Kas</a></li>
+      </ul>
+    </li>
+    
+    <li class="mb-2">
+      <a href="?page=Setting" class="text-white text-decoration-none d-block p-2 rounded hover-bg-secondary">
+        <i class="fa-solid fa-gear me-2"></i> Pengaturan
+      </a>
+    </li>
+  </ul>
+</nav>
+
+<!-- Push content aside -->
+<style>
+  #content {
+    margin-left: 250px;
+    transition: all 0.3s;
+  }
+  .hover-bg-secondary:hover {
+    background-color: rgba(255,255,255,0.1);
+  }
+  @media (max-width: 768px) {
+    #sidebar {
+      margin-left: -250px;
+    }
+    #sidebar.active {
+      margin-left: 0;
+    }
+    #content {
+      margin-left: 0;
+    }
+    #content.active {
+      margin-left: 250px;
+    }
+  }
+</style>

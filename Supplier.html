@@ -1,0 +1,126 @@
+<div class="container-fluid">
+  <div class="d-flex justify-content-between align-items-center mb-4">
+    <h2>Data Supplier</h2>
+    <button class="btn btn-primary" onclick="openModal()"><i class="fa-solid fa-plus"></i> Tambah Supplier</button>
+  </div>
+  <div class="card shadow-sm fade-in">
+    <div class="card-body">
+      <div class="table-responsive">
+        <table class="table table-hover align-middle" id="tableSupplier">
+          <thead class="table-light">
+            <tr>
+              <th>Kode</th>
+              <th>Nama</th>
+              <th>PIC</th>
+              <th>Telepon</th>
+              <th>Bank</th>
+              <th>Status</th>
+              <th>Aksi</th>
+            </tr>
+          </thead>
+          <tbody id="tbodySupplier"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal fade" id="modalForm" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-lg">
+    <div class="modal-content">
+      <form id="formSupplier" onsubmit="saveData(event)">
+        <div class="modal-header">
+          <h5 class="modal-title" id="modalTitle">Tambah Supplier</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body">
+          <input type="hidden" id="_rowIndex" name="_rowIndex">
+          <div class="row g-3">
+            <div class="col-md-6"><label class="form-label">Kode</label><input type="text" class="form-control" id="kode" required></div>
+            <div class="col-md-6"><label class="form-label">Nama Supplier</label><input type="text" class="form-control" id="nama" required></div>
+            <div class="col-md-12"><label class="form-label">Alamat</label><textarea class="form-control" id="alamat"></textarea></div>
+            <div class="col-md-4"><label class="form-label">PIC</label><input type="text" class="form-control" id="pic"></div>
+            <div class="col-md-4"><label class="form-label">Telepon</label><input type="text" class="form-control" id="telepon"></div>
+            <div class="col-md-4"><label class="form-label">Email</label><input type="email" class="form-control" id="email"></div>
+            <div class="col-md-4"><label class="form-label">NPWP</label><input type="text" class="form-control" id="npwp"></div>
+            <div class="col-md-4"><label class="form-label">Bank</label><input type="text" class="form-control" id="bank"></div>
+            <div class="col-md-4"><label class="form-label">Rekening</label><input type="text" class="form-control" id="rekening"></div>
+            <div class="col-md-4">
+              <label class="form-label">Status</label>
+              <select class="form-select" id="status">
+                <option value="Aktif">Aktif</option>
+                <option value="Non Aktif">Non Aktif</option>
+              </select>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Batal</button>
+          <button type="submit" class="btn btn-primary" id="btnSave"><i class="fa-solid fa-save"></i> Simpan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<script>
+  let modalInstance = null; let currentData = [];
+  document.addEventListener("DOMContentLoaded", () => {
+    modalInstance = new bootstrap.Modal(document.getElementById('modalForm'));
+    loadData();
+  });
+  function loadData() {
+    document.getElementById('tbodySupplier').innerHTML = Helpers.generateSkeletonRow(7);
+    google.script.run.withSuccessHandler(data => { currentData = data; renderTable(data); })
+      .withFailureHandler(err => { document.getElementById('tbodySupplier').innerHTML = '<tr><td colspan="7">Error</td></tr>'; })
+      .getSupplierData();
+  }
+  function renderTable(data) {
+    if(!data.length) return document.getElementById('tbodySupplier').innerHTML = '<tr><td colspan="7" class="text-center">Belum ada data</td></tr>';
+    let html = '';
+    data.forEach(row => {
+      let badge = row['Status'] === 'Aktif' ? '<span class="badge bg-success">Aktif</span>' : '<span class="badge bg-danger">Non Aktif</span>';
+      html += `<tr><td>${row['Kode']}</td><td>${row['Nama']}</td><td>${row['PIC']}</td><td>${row['Telepon']}</td><td>${row['Bank']} - ${row['Rekening']}</td><td>${badge}</td>
+      <td><button class="btn btn-sm btn-outline-primary" onclick="editData(${row._rowIndex})"><i class="fa-solid fa-edit"></i></button>
+      <button class="btn btn-sm btn-outline-danger" onclick="deleteData(${row._rowIndex})"><i class="fa-solid fa-trash"></i></button></td></tr>`;
+    });
+    document.getElementById('tbodySupplier').innerHTML = html;
+  }
+  function openModal() {
+    document.getElementById('formSupplier').reset(); document.getElementById('_rowIndex').value = '';
+    document.getElementById('kode').readOnly = false; document.getElementById('modalTitle').innerText = 'Tambah Supplier';
+    modalInstance.show();
+  }
+  function editData(rowIndex) {
+    let r = currentData.find(x => x._rowIndex === rowIndex); if(!r) return;
+    document.getElementById('_rowIndex').value = r._rowIndex; document.getElementById('kode').value = r['Kode'];
+    document.getElementById('kode').readOnly = true; document.getElementById('nama').value = r['Nama'];
+    document.getElementById('alamat').value = r['Alamat']; document.getElementById('pic').value = r['PIC'];
+    document.getElementById('telepon').value = r['Telepon']; document.getElementById('email').value = r['Email'];
+    document.getElementById('npwp').value = r['NPWP']; document.getElementById('bank').value = r['Bank'];
+    document.getElementById('rekening').value = r['Rekening']; document.getElementById('status').value = r['Status'];
+    document.getElementById('modalTitle').innerText = 'Edit Supplier'; modalInstance.show();
+  }
+  function saveData(e) {
+    e.preventDefault(); const btn = document.getElementById('btnSave'); btn.disabled = true;
+    let formData = { _rowIndex: document.getElementById('_rowIndex').value, kode: document.getElementById('kode').value,
+      nama: document.getElementById('nama').value, alamat: document.getElementById('alamat').value,
+      pic: document.getElementById('pic').value, telepon: document.getElementById('telepon').value,
+      email: document.getElementById('email').value, npwp: document.getElementById('npwp').value,
+      bank: document.getElementById('bank').value, rekening: document.getElementById('rekening').value, status: document.getElementById('status').value
+    };
+    google.script.run.withSuccessHandler(res => {
+      btn.disabled = false; if(res.success){ modalInstance.hide(); loadData(); Toast.fire({icon: 'success', title: res.message}); }
+      else Swal.fire('Error', res.message, 'error');
+    }).saveSupplier(formData);
+  }
+  function deleteData(rowIndex) {
+    Swal.fire({title: 'Hapus Data?', icon: 'warning', showCancelButton: true, confirmButtonText: 'Ya'}).then(result => {
+      if(result.isConfirmed) {
+        Helpers.showLoading(); google.script.run.withSuccessHandler(res => {
+          Helpers.hideLoading(); if(res.success){ loadData(); Toast.fire({icon:'success', title: res.message}); }
+        }).deleteSupplier(rowIndex);
+      }
+    });
+  }
+</script>

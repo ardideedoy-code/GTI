@@ -1,0 +1,73 @@
+<script>
+  /**
+   * Helper.js
+   * Frontend utility functions for formatting and DOM manipulation.
+   */
+
+  const Helpers = {
+    /**
+     * Formats a number as Rupiah.
+     */
+    formatRupiah: function(number) {
+      if (isNaN(number) || number === null) return '0,00';
+      return new Intl.NumberFormat('id-ID', {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+      }).format(number);
+    },
+
+    /**
+     * Formats a number to 4 decimal places (for weight or kurs).
+     */
+    formatFourDec: function(number) {
+      if (isNaN(number) || number === null) return '0,0000';
+      return new Intl.NumberFormat('id-ID', {
+        minimumFractionDigits: 4,
+        maximumFractionDigits: 4
+      }).format(number);
+    },
+
+    /**
+     * Parses a formatted Rupiah string back to a float number.
+     */
+    parseRupiah: function(rupiahString) {
+      if (!rupiahString) return 0;
+      // Remove thousand separators (dots) and replace comma with dot for decimals
+      let cleanStr = rupiahString.toString().replace(/\./g, '').replace(/,/g, '.');
+      let val = parseFloat(cleanStr);
+      return isNaN(val) ? 0 : val;
+    },
+
+    /**
+     * Generates HTML for a skeleton table row.
+     */
+    generateSkeletonRow: function(colCount) {
+      let tr = '<tr>';
+      for(let i=0; i<colCount; i++) {
+        tr += '<td><div class="skeleton" style="height: 20px; width: 100%;"></div></td>';
+      }
+      tr += '</tr>';
+      return tr;
+    },
+
+    /**
+     * Show loading overlay
+     */
+    showLoading: function() {
+      Swal.fire({
+        title: 'Loading...',
+        allowOutsideClick: false,
+        didOpen: () => {
+          Swal.showLoading();
+        }
+      });
+    },
+
+    /**
+     * Hide loading overlay
+     */
+    hideLoading: function() {
+      Swal.close();
+    }
+  };
+</script>

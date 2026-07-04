@@ -1,0 +1,118 @@
+<div class="container-fluid">
+  <div class="d-flex justify-content-between align-items-center mb-4">
+    <h2>Data Kas & Bank</h2>
+    <button class="btn btn-primary" onclick="openModal()"><i class="fa-solid fa-plus"></i> Tambah Transaksi Kas</button>
+  </div>
+  <div class="card shadow-sm fade-in">
+    <div class="card-body">
+      <div class="table-responsive">
+        <table class="table table-hover align-middle" id="tableKas">
+          <thead class="table-light">
+            <tr>
+              <th>Tanggal</th>
+              <th>Referensi</th>
+              <th>Tipe</th>
+              <th>Nominal</th>
+              <th>Keterangan</th>
+              <th>Aksi</th>
+            </tr>
+          </thead>
+          <tbody id="tbodyKas"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal fade" id="modalForm" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <form id="formKas" onsubmit="saveData(event)">
+        <div class="modal-header">
+          <h5 class="modal-title" id="modalTitle">Tambah Transaksi Kas</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <input type="hidden" id="_rowIndex" name="_rowIndex">
+          <div class="mb-3"><label class="form-label">Tanggal</label><input type="date" class="form-control" id="tanggal" required></div>
+          <div class="mb-3"><label class="form-label">Referensi</label><input type="text" class="form-control" id="referensi" placeholder="Otomatis jika kosong"></div>
+          <div class="mb-3">
+            <label class="form-label">Tipe Transaksi</label>
+            <select class="form-select" id="tipe">
+              <option value="Kas Masuk">Kas Masuk</option>
+              <option value="Kas Keluar">Kas Keluar</option>
+              <option value="Transfer">Transfer</option>
+            </select>
+          </div>
+          <div class="mb-3"><label class="form-label">Nominal</label><input type="text" class="form-control format-rupiah" id="nominal" value="0" required></div>
+          <div class="mb-3"><label class="form-label">Keterangan</label><textarea class="form-control" id="keterangan" required></textarea></div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Batal</button>
+          <button type="submit" class="btn btn-primary" id="btnSave"><i class="fa-solid fa-save"></i> Simpan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<script>
+  let modalInstance = null; let currentData = [];
+  document.addEventListener("DOMContentLoaded", () => {
+    modalInstance = new bootstrap.Modal(document.getElementById('modalForm'));
+    loadData();
+    document.querySelectorAll('.format-rupiah').forEach(i => i.addEventListener('keyup', function(){ this.value = this.value.replace(/[^,\d]/g, ''); }));
+  });
+  function loadData() {
+    document.getElementById('tbodyKas').innerHTML = Helpers.generateSkeletonRow(6);
+    google.script.run.withSuccessHandler(data => { currentData = data; renderTable(data); })
+      .withFailureHandler(err => { document.getElementById('tbodyKas').innerHTML = '<tr><td colspan="6">Error</td></tr>'; })
+      .getCashBankData();
+  }
+  function renderTable(data) {
+    if(!data.length) return document.getElementById('tbodyKas').innerHTML = '<tr><td colspan="6" class="text-center">Belum ada data</td></tr>';
+    let html = '';
+    data.forEach(row => {
+      let badgeColor = row['Tipe'].includes('Masuk') || row['Tipe'].includes('Piutang') ? 'success' : (row['Tipe'].includes('Keluar') || row['Tipe'].includes('Hutang') ? 'danger' : 'primary');
+      let badge = `<span class="badge bg-${badgeColor}">${row['Tipe']}</span>`;
+      html += `<tr><td>${row['Tanggal']}</td><td>${row['Referensi']}</td><td>${badge}</td><td class="text-end fw-bold">${Helpers.formatRupiah(row['Nominal'])}</td><td>${row['Keterangan']}</td>
+      <td><button class="btn btn-sm btn-outline-primary" onclick="editData(${row._rowIndex})"><i class="fa-solid fa-edit"></i></button>
+      <button class="btn btn-sm btn-outline-danger" onclick="deleteData(${row._rowIndex})"><i class="fa-solid fa-trash"></i></button></td></tr>`;
+    });
+    document.getElementById('tbodyKas').innerHTML = html;
+  }
+  function openModal() {
+    document.getElementById('formKas').reset(); document.getElementById('_rowIndex').value = '';
+    document.getElementById('tanggal').value = new Date().toISOString().split('T')[0];
+    document.getElementById('modalTitle').innerText = 'Tambah Transaksi'; modalInstance.show();
+  }
+  function editData(rowIndex) {
+    let r = currentData.find(x => x._rowIndex === rowIndex); if(!r) return;
+    document.getElementById('_rowIndex').value = r._rowIndex;
+    document.getElementById('tanggal').value = r['Tanggal'] ? new Date(r['Tanggal']).toISOString().split('T')[0] : '';
+    document.getElementById('referensi').value = r['Referensi']; document.getElementById('tipe').value = r['Tipe'];
+    document.getElementById('nominal').value = Helpers.formatRupiah(r['Nominal']);
+    document.getElementById('keterangan').value = r['Keterangan'];
+    document.getElementById('modalTitle').innerText = 'Edit Transaksi'; modalInstance.show();
+  }
+  function saveData(e) {
+    e.preventDefault(); const btn = document.getElementById('btnSave'); btn.disabled = true;
+    let formData = { _rowIndex: document.getElementById('_rowIndex').value, tanggal: document.getElementById('tanggal').value,
+      referensi: document.getElementById('referensi').value, tipe: document.getElementById('tipe').value,
+      nominal: document.getElementById('nominal').value, keterangan: document.getElementById('keterangan').value
+    };
+    google.script.run.withSuccessHandler(res => {
+      btn.disabled = false; if(res.success){ modalInstance.hide(); loadData(); Toast.fire({icon: 'success', title: 'Tersimpan'}); }
+      else Swal.fire('Error', res.message, 'error');
+    }).saveCashBank(formData);
+  }
+  function deleteData(rowIndex) {
+    Swal.fire({title: 'Hapus Data?', icon: 'warning', showCancelButton: true}).then(result => {
+      if(result.isConfirmed) {
+        Helpers.showLoading(); google.script.run.withSuccessHandler(res => {
+          Helpers.hideLoading(); if(res.success){ loadData(); Toast.fire({icon:'success', title: 'Terhapus'}); }
+        }).deleteCashBank(rowIndex);
+      }
+    });
+  }
+</script>

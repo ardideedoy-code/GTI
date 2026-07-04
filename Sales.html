@@ -1,0 +1,198 @@
+<div class="container-fluid">
+  <div class="d-flex justify-content-between align-items-center mb-4">
+    <h2>Transaksi Penjualan</h2>
+    <button class="btn btn-primary" onclick="openModal()"><i class="fa-solid fa-plus"></i> Buat Penjualan</button>
+  </div>
+  <div class="card shadow-sm fade-in">
+    <div class="card-body">
+      <div class="table-responsive">
+        <table class="table table-hover align-middle" id="tableSales">
+          <thead class="table-light">
+            <tr>
+              <th>Invoice</th>
+              <th>Tanggal</th>
+              <th>Customer</th>
+              <th>Grand Total</th>
+              <th>Status</th>
+              <th>Aksi</th>
+            </tr>
+          </thead>
+          <tbody id="tbodySales"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Similar layout to Purchase for simplicity and modular consistency -->
+<div class="modal fade" id="modalForm" tabindex="-1" aria-hidden="true" data-bs-backdrop="static">
+  <div class="modal-dialog modal-xl">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="modalTitle">Form Penjualan</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="_rowIndex">
+        <div class="row g-3 mb-4">
+          <div class="col-md-4"><label class="form-label">Nomor Invoice</label><input type="text" class="form-control" id="invoice" readonly></div>
+          <div class="col-md-4"><label class="form-label">Tanggal</label><input type="date" class="form-control" id="tanggal" required></div>
+          <div class="col-md-4"><label class="form-label">Customer</label><input type="text" class="form-control" id="customer" required></div>
+        </div>
+        
+        <h5>Detail Barang</h5>
+        <table class="table table-bordered table-sm" id="tableDetail">
+          <thead class="table-light">
+            <tr>
+              <th>Kode Barang</th>
+              <th>Qty</th>
+              <th>Harga</th>
+              <th>Subtotal</th>
+              <th><button class="btn btn-sm btn-success" onclick="addRow()"><i class="fa-solid fa-plus"></i></button></th>
+            </tr>
+          </thead>
+          <tbody id="tbodyDetail"></tbody>
+        </table>
+
+        <div class="row mt-4">
+          <div class="col-md-4 offset-md-8">
+            <div class="d-flex justify-content-between mb-2"><span>Subtotal:</span> <strong id="sumSubtotal">0</strong></div>
+            <div class="d-flex justify-content-between mb-2"><span>Diskon:</span> <input type="number" class="form-control form-control-sm w-50 text-end" id="diskon" value="0" onkeyup="calcGrandTotal()"></div>
+            <div class="d-flex justify-content-between mb-2"><span>PPN (%):</span> <input type="number" class="form-control form-control-sm w-50 text-end" id="ppn" value="0" onkeyup="calcGrandTotal()"></div>
+            <hr>
+            <div class="d-flex justify-content-between"><h5>Grand Total:</h5> <h5 id="grandTotal">0</h5></div>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Batal</button>
+        <button type="button" class="btn btn-primary" id="btnSave" onclick="saveData()"><i class="fa-solid fa-save"></i> Simpan Draft</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  let modalInstance = null; let currentData = [];
+  document.addEventListener("DOMContentLoaded", () => {
+    modalInstance = new bootstrap.Modal(document.getElementById('modalForm'));
+    loadData();
+  });
+  function loadData() {
+    document.getElementById('tbodySales').innerHTML = Helpers.generateSkeletonRow(6);
+    google.script.run.withSuccessHandler(data => { currentData = data; renderTable(data); }).getSalesData();
+  }
+  function renderTable(data) {
+    if(!data.length) return document.getElementById('tbodySales').innerHTML = '<tr><td colspan="6" class="text-center">Belum ada data</td></tr>';
+    let html = '';
+    data.forEach(row => {
+      let badge = row['Status'] === 'Posted' ? '<span class="badge bg-success">Posted</span>' : '<span class="badge bg-secondary">Draft</span>';
+      let postBtn = row['Status'] === 'Draft' ? `<button class="btn btn-sm btn-success ms-1" onclick="postData(${row._rowIndex}, '${row['Invoice']}')" title="Posting"><i class="fa-solid fa-check"></i></button>` : '';
+      html += `<tr><td>${row['Invoice']}</td><td>${row['Tanggal']}</td><td>${row['Customer']}</td><td>${Helpers.formatRupiah(row['Grand Total'])}</td><td>${badge}</td>
+      <td>
+        <button class="btn btn-sm btn-outline-primary" onclick="editData(${row._rowIndex})"><i class="fa-solid fa-eye"></i></button>
+        ${postBtn}
+      </td></tr>`;
+    });
+    document.getElementById('tbodySales').innerHTML = html;
+  }
+  function addRow(kode='', qty=1, harga=0) {
+    let tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td><input type="text" class="form-control form-control-sm det-kode" value="${kode}"></td>
+      <td><input type="number" class="form-control form-control-sm det-qty" value="${qty}" onkeyup="calcRow(this)" onchange="calcRow(this)"></td>
+      <td><input type="number" class="form-control form-control-sm det-harga" value="${harga}" onkeyup="calcRow(this)" onchange="calcRow(this)"></td>
+      <td><input type="text" class="form-control form-control-sm det-sub" value="${qty*harga}" readonly></td>
+      <td><button class="btn btn-sm btn-danger" onclick="this.closest('tr').remove(); calcGrandTotal()"><i class="fa-solid fa-trash"></i></button></td>
+    `;
+    document.getElementById('tbodyDetail').appendChild(tr);
+  }
+  function calcRow(el) {
+    let tr = el.closest('tr');
+    let qty = parseFloat(tr.querySelector('.det-qty').value) || 0;
+    let harga = parseFloat(tr.querySelector('.det-harga').value) || 0;
+    tr.querySelector('.det-sub').value = qty * harga;
+    calcGrandTotal();
+  }
+  function calcGrandTotal() {
+    let sum = 0;
+    document.querySelectorAll('.det-sub').forEach(el => sum += parseFloat(el.value) || 0);
+    document.getElementById('sumSubtotal').innerText = Helpers.formatRupiah(sum);
+    let diskon = parseFloat(document.getElementById('diskon').value) || 0;
+    let ppn = parseFloat(document.getElementById('ppn').value) || 0;
+    let gt = (sum - diskon) + ((sum - diskon) * ppn / 100);
+    document.getElementById('grandTotal').innerText = Helpers.formatRupiah(gt);
+  }
+  function openModal() {
+    document.getElementById('invoice').value = 'INV-SALE-' + new Date().getTime();
+    document.getElementById('tanggal').value = new Date().toISOString().split('T')[0];
+    document.getElementById('customer').value = '';
+    document.getElementById('diskon').value = '0';
+    document.getElementById('ppn').value = '0';
+    document.getElementById('tbodyDetail').innerHTML = '';
+    document.getElementById('btnSave').style.display = 'block';
+    addRow(); calcGrandTotal();
+    modalInstance.show();
+  }
+  function editData(rowIndex) {
+    let r = currentData.find(x => x._rowIndex === rowIndex); if(!r) return;
+    document.getElementById('_rowIndex').value = r._rowIndex;
+    document.getElementById('invoice').value = r['Invoice'];
+    document.getElementById('tanggal').value = r['Tanggal'] ? new Date(r['Tanggal']).toISOString().split('T')[0] : '';
+    document.getElementById('customer').value = r['Customer'];
+    document.getElementById('diskon').value = r['Diskon'];
+    document.getElementById('ppn').value = r['PPN'];
+    document.getElementById('tbodyDetail').innerHTML = '';
+    
+    document.getElementById('btnSave').style.display = (r['Status'] === 'Posted') ? 'none' : 'block';
+
+    Helpers.showLoading();
+    google.script.run.withSuccessHandler(det => {
+      Helpers.hideLoading();
+      det.forEach(d => addRow(d['Kode Barang'], d['Qty'], d['Harga']));
+      calcGrandTotal();
+      modalInstance.show();
+    }).getSalesDetailData(r['Invoice']);
+  }
+  function saveData() {
+    const btn = document.getElementById('btnSave'); btn.disabled = true;
+    let details = [];
+    document.querySelectorAll('#tbodyDetail tr').forEach(tr => {
+      let k = tr.querySelector('.det-kode').value;
+      let q = parseFloat(tr.querySelector('.det-qty').value) || 0;
+      let h = parseFloat(tr.querySelector('.det-harga').value) || 0;
+      let s = parseFloat(tr.querySelector('.det-sub').value) || 0;
+      if (k) details.push({kodeBarang: k, qty: q, harga: h, diskon: 0, subtotal: s});
+    });
+
+    let gtText = document.getElementById('grandTotal').innerText;
+    let payload = {
+      _rowIndex: document.getElementById('_rowIndex').value,
+      invoice: document.getElementById('invoice').value,
+      tanggal: document.getElementById('tanggal').value,
+      customer: document.getElementById('customer').value,
+      subtotal: Helpers.parseRupiah(document.getElementById('sumSubtotal').innerText),
+      diskon: document.getElementById('diskon').value,
+      ppn: document.getElementById('ppn').value,
+      grandTotal: Helpers.parseRupiah(gtText),
+      status: 'Draft'
+    };
+
+    google.script.run.withSuccessHandler(res => {
+      if(res.success){
+        google.script.run.withSuccessHandler(r2 => {
+          btn.disabled = false; modalInstance.hide(); loadData(); Toast.fire({icon: 'success', title: 'Tersimpan'});
+        }).saveSalesDetail(details, payload.invoice);
+      } else { btn.disabled = false; Swal.fire('Error', res.message, 'error'); }
+    }).saveSalesHeader(payload);
+  }
+  function postData(rowIndex, invoice) {
+    Swal.fire({title: 'Posting Transaksi?', text: "Stok & Piutang akan diupdate. Data tidak bisa diubah lagi.", icon: 'warning', showCancelButton: true, confirmButtonText: 'Ya, Posting!'}).then(result => {
+      if(result.isConfirmed) {
+        Helpers.showLoading(); google.script.run.withSuccessHandler(res => {
+          Helpers.hideLoading(); if(res.success){ loadData(); Toast.fire({icon:'success', title: res.message}); } else Swal.fire('Error', res.message, 'error');
+        }).postSales(rowIndex, invoice);
+      }
+    });
+  }
+</script>
